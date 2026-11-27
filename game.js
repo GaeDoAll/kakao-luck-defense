@@ -228,6 +228,7 @@ function startNewRun() {
   showBanner('🔥 30웨이브 지옥 디펜스 시작! (초고속 1.75x)');
   SFX.play('pop');
   updateHUD();
+  if (window.va) window.va('event', { name: 'game_start', data: { mutator: state.mutator.id, has_challenger: !!state.challenger } });
 }
 
 function setupWave(w) {
@@ -1404,6 +1405,7 @@ function endGame(victory) {
 
   generateReceiptCanvas(receiptStats);
   document.getElementById('resultModal').classList.remove('hidden');
+  if (window.va) window.va('event', { name: 'game_end', data: { victory, wave: state.wave, power, mythics: state.stats.mythicCount } });
 }
 
 function buildSharePayload() {
@@ -1566,6 +1568,7 @@ document.getElementById('declineSosBtn').addEventListener('click', () => {
 
 // 결과 공유 & 저장
 document.getElementById('shareKakaoBtn').addEventListener('click', async () => {
+  if (window.va) window.va('event', { name: 'share_kakao_challenge', data: { wave: state.wave, power: calcTotalPower() } });
   const url = buildSharePayload();
   const text = `🔥 [${state.save.nick}]님이 도전장을 던졌습니다!\n전투력 ${calcTotalPower().toLocaleString()} CP — 10웨이브에서 내 덱 깰 수 있으면 와라ㅋㅋ\n👉 ${url}`;
   if (navigator.share) {
