@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>단톡방 용병단: 5분 운빨 디펜스</title>
+  <meta property="og:title" content="🔥 단톡방 용병단: 5분 운빨 디펜스" />
+  <meta property="og:description" content="내 덱 이길 수 있으면 와라ㅋㅋ 로그인 없이 1초 만에 5분 컷!" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 상단 HUD -->
+    <header class="hud-top">
+      <div class="hud-row">
+        <div class="pill wave-pill">
+          <span id="waveText">WAVE 1/30</span>
+          <span id="timerText" class="timer">00:13</span>
+        </div>
+        <div class="pill danger-pill" id="enemyCountPill">
+          <span>👾</span>
+          <span id="enemyCountText">0/28</span>
+        </div>
+        <div class="pill hp-pill">
+          <span>❤️</span>
+          <span id="hpText">12</span>
+        </div>
+        <a href="https://ksnackgames.vercel.app/" target="_blank" rel="noopener noreferrer" class="icon-btn portal-mini-btn" title="K-스낵게임즈 포털">🍿</a>
+        <button id="speedBtn" class="icon-btn" title="배속">1x</button>
+        <button id="soundBtn" class="icon-btn" title="효과음">🔊</button>
+      </div>
+
+      <div class="hud-row resource-row">
+        <div class="res-box gold">💰 <span id="goldText">100</span></div>
+        <div class="res-box luck">🎲 <span id="luckText">3</span></div>
+        <div class="res-box power">⚔️ <span id="powerText">0</span></div>
+        <div class="fury-wrap">
+          <div class="fury-label">🔥 분노 <span id="furyText">0%</span></div>
+          <div class="fury-bar"><div id="furyFill" class="fury-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- 보스 체력 바 (보스전 시 노출) -->
+      <div id="bossBarWrap" class="boss-bar-wrap hidden">
+        <div class="boss-name" id="bossNameText">⚠️ 부장님 등장!</div>
+        <div class="boss-hp-bg"><div id="bossHpFill" class="boss-hp-fill"></div></div>
+      </div>
+    </header>
+
+    <!-- 중앙 게임 캔버스 영역 -->
+    <main class="board-stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- 가챠/신화 알림 플로팅 배너 -->
+      <div id="bannerToast" class="banner-toast hidden"></div>
+
+      <!-- 신화 조합 가능 플로팅 버튼 -->
+      <button id="mythicCraftBtn" class="mythic-craft-btn hidden">
+        ✨ 신화 각성 가능! <span id="mythicCraftName"></span>
+      </button>
+    </main>
+
+    <!-- 시너지, 10강 등급 강화 & 선택 유닛 정보 바 -->
+    <section class="info-strip">
+      <div id="enhBar" class="enh-bar"></div>
+      <div id="synergyBar" class="synergy-bar"></div>
+      <div id="unitDetailBar" class="unit-detail hidden">
+        <div class="ud-left">
+          <span id="udEmoji" class="ud-emoji"></span>
+          <div>
+            <div id="udName" class="ud-name"></div>
+            <div id="udDesc" class="ud-desc"></div>
+          </div>
+        </div>
+        <button id="sellBtn" class="sell-btn">판매 +<span id="sellGoldText">0</span>G</button>
+      </div>
+    </section>
+
+    <!-- 하단 엄지손가락 가챠 존 -->
+    <footer class="controls-bottom">
+      <button id="normalGachaBtn" class="gacha-btn normal">
+        <div class="gb-title">🎰 일반 채용</div>
+        <div class="gb-cost"><span id="normalCostText">50</span>G (100%)</div>
+      </button>
+      <button id="gambleGachaBtn" class="gacha-btn gamble">
+        <div class="gb-title" id="gambleTitleText">🎲 인생 도박</div>
+        <div class="gb-cost" id="gambleCostText">행운석 1개 (대박/억까)</div>
+      </button>
+      <div class="sub-btn-col">
+        <button id="autoMergeBtn" class="sub-btn merge-sub">⚡ 합성</button>
+        <button id="recipeModalBtn" class="sub-btn">📖 조합</button>
+      </div>
+    </footer>
+
+    <!-- ================= 모달들 ================= -->
+
+    <!-- 1. 로비 / 시작 모달 -->
+    <div id="lobbyModal" class="modal-overlay">
+      <div class="modal-card lobby-card">
+        <div class="badge-top">5분 초고속 가챠 디펜스</div>
+        <h1 class="game-title">단톡방 용병단</h1>
+        <p class="game-sub">뽑고, 합치고, 내 덱으로 친구를 패세요</p>
+
+        <div id="challengeBanner" class="challenge-banner hidden">
+          <div class="cb-title">🔥 도전장이 도착했습니다!</div>
+          <div id="challengeInfo" class="cb-info"></div>
+        </div>
+
+        <div class="mutator-box">
+          <div class="mut-tag">오늘의 미친 룰</div>
+          <div id="mutatorName" class="mut-name"></div>
+          <div id="mutatorDesc" class="mut-desc"></div>
+        </div>
+
+        <div class="nick-row">
+          <input id="nickInput" type="text" maxlength="10" placeholder="닉네임 입력 (예: 김대리)" />
+        </div>
+
+        <button id="startGameBtn" class="primary-btn pulse">🚀 5분 한 판 바로 시작</button>
+
+        <div class="lobby-actions">
+          <button id="openMetaGachaBtn" class="secondary-btn">
+            🎁 영구 유물 뽑기 (<span id="metaTicketCount">0</span>장)
+          </button>
+        </div>
+
+        <div class="portal-bridge">
+          <div class="pb-title">🍿 K-스낵게임즈 5분 순삭 웹게임</div>
+          <div class="pb-links">
+            <a href="https://korea-life-sim.vercel.app/" target="_blank" rel="noopener noreferrer" class="pb-link">🏢 인생 시뮬레이터</a>
+            <a href="https://mbti-survival-game.vercel.app/" target="_blank" rel="noopener noreferrer" class="pb-link">🧠 MBTI 서바이벌</a>
+          </div>
+          <a href="https://ksnackgames.vercel.app/" target="_blank" rel="noopener noreferrer" class="pb-portal">🍿 K-스낵게임즈 포털 가기 →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 신화 조합식 모달 -->
+    <div id="recipeModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>📖 신화 비밀 조합식</h2>
+          <button class="close-btn" data-close="recipeModal">✕</button>
+        </div>
+        <p class="modal-tip">전장에 재료 3종이 모두 모이면 [✨ 신화 각성] 버튼이 뜹니다!</p>
+        <div id="recipeList" class="recipe-list"></div>
+      </div>
+    </div>
+
+    <!-- 3. 로비 메타 가챠 모달 -->
+    <div id="metaModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🎁 영구 유물 가챠 (12종 컬렉션)</h2>
+          <button class="close-btn" data-close="metaModal">✕</button>
+        </div>
+        <p class="modal-tip">보유 티켓: <strong id="metaTicketsInModal">0</strong>장 · 중복 시 자동 레벨업! (MAX 유물은 티켓 환급)</p>
+        <div id="collectionBonusBanner" class="collection-bonus"></div>
+        <div class="meta-pull-row">
+          <button id="pullMetaBtn" class="primary-btn">🎲 1회 뽑기 (1장)</button>
+          <button id="pullMeta10Btn" class="primary-btn meta10-btn">🔥 10연차 뽑기 (10장)</button>
+        </div>
+        <div id="metaPullResult" class="meta-result hidden"></div>
+        <h3 class="sub-heading">유물 도감 & 누적 효과 (총 <span id="totalRelicLvText">0</span>/201 Lv)</h3>
+        <div id="ownedRelicsList" class="relic-grid"></div>
+      </div>
+    </div>
+
+    <!-- 4. 위기 SOS 부활 모달 -->
+    <div id="sosModal" class="modal-overlay hidden">
+      <div class="modal-card sos-card">
+        <h2>🚨 기지 붕괴 직전!</h2>
+        <p>여기서 죽기엔 너무 아깝습니다!<br/>단톡방에 SOS를 보내고 즉시 역전하세요.</p>
+        <button id="activateSosBtn" class="primary-btn sos-btn">
+          💬 카톡 SOS 보내고 5초 무적 + 무료 도박 3회!
+        </button>
+        <button id="declineSosBtn" class="text-btn">괜찮아요, 그냥 죽을래요</button>
+      </div>
+    </div>
+
+    <!-- 5. 결과 & 인생 영수증 & 카톡 공유 모달 -->
+    <div id="resultModal" class="modal-overlay hidden">
+      <div class="modal-card result-card">
+        <h2 id="resultHeadline">게임 종료!</h2>
+        <div class="receipt-wrap">
+          <canvas id="receiptCanvas"></canvas>
+        </div>
+        <div class="result-btns">
+          <button id="shareKakaoBtn" class="primary-btn kakao-btn">💬 카톡 도전장 복사/공유</button>
+          <button id="downloadReceiptBtn" class="secondary-btn">📸 영수증 짤 저장</button>
+        </div>
+        <div class="portal-bridge">
+          <div class="pb-title">🍿 다른 5분 순삭 게임도 즐겨보세요!</div>
+          <div class="pb-links">
+            <a href="https://korea-life-sim.vercel.app/" target="_blank" rel="noopener noreferrer" class="pb-link">🏢 인생 시뮬레이터</a>
+            <a href="https://mbti-survival-game.vercel.app/" target="_blank" rel="noopener noreferrer" class="pb-link">🧠 MBTI 서바이벌</a>
+          </div>
+          <a href="https://ksnackgames.vercel.app/" target="_blank" rel="noopener noreferrer" class="pb-portal">🍿 K-스낵게임즈 포털 가기 →</a>
+        </div>
+        <button id="retryBtn" class="text-btn">🔄 로비로 돌아가기 (티켓 획득!)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="copyToast" class="copy-toast hidden">복사되었습니다!</div>
+
+  <script defer src="data.js"></script>
+  <script defer src="receipt.js"></script>
+  <script defer src="game.js"></script>
+</body>
+</html>
