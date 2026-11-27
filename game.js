@@ -1201,7 +1201,12 @@ function getCellAt(px, py) {
 
 function getPointerPos(ev) {
   const rect = canvas.getBoundingClientRect();
-  return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  const scaleX = rect.width ? (state.layout.w / rect.width) : 1;
+  const scaleY = rect.height ? (state.layout.h / rect.height) : 1;
+  return {
+    x: (ev.clientX - rect.left) * scaleX,
+    y: (ev.clientY - rect.top) * scaleY
+  };
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
@@ -1601,6 +1606,9 @@ document.querySelectorAll('.close-btn').forEach((btn) => {
 
 // 부팅
 window.addEventListener('resize', resizeCanvas);
+if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+  new ResizeObserver(() => resizeCanvas()).observe(canvas.parentElement);
+}
 document.getElementById('mutatorName').textContent = state.mutator.name;
 document.getElementById('mutatorDesc').textContent = state.mutator.desc;
 loadSave();
